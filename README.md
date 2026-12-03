@@ -59,6 +59,10 @@ The row looks like this:
   topped-up or the granted balance. The figure comes from the wallet whose change is larger in
   absolute value; if nothing has moved yet, from the largest one, so the row never stays empty. The
   row shows the figure with its currency symbol; the tooltip does not repeat it.
+- **The anchor is a high-water mark, not the first reading.** When a wallet's balance grows (a
+  top-up), its anchor rises to the new value, so a top-up never reads as session spend: `Session`
+  counts spending only. Without this a top-up from zero printed `-$50.000` — the top-up amount with a
+  flipped sign.
 - **`reset` next to the `Session` value** zeroes the session spend. Technically it is not "zeroing a
   counter" but **moving the anchor**: every wallet's baseline is overwritten with the current
   balance — in `sessionStorage` and in the snapshot — so the next read does not return the old

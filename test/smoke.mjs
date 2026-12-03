@@ -809,5 +809,55 @@ await scenario(
   console.log('ok  an in-flight read absorbs overlapping refreshes')
 }
 
+// 11. A top-up is not spend: the anchor follows the balance upward.
+await scenario(
+  'a top-up from zero raises the anchor instead of reading as session spend',
+  async (call) => ({
+    ok: true,
+    value: {
+      status: 'ready',
+      value: [{ currency: 'USD', balance: call === 1 ? '0' : call === 2 ? '50' : '45' }],
+      bonusWallets: [],
+    },
+  }),
+  async ({ state, source }) => {
+    await source.refresh()
+    const topped = state.component({ balanceSource: source, t: translate })
+    assert.equal(cellText(topped, 'topped-USD'), '$50.000', 'the top-up itself is the row balance')
+    assert.equal(
+      cellText(topped, 'session-value'),
+      '$0.000',
+      `a top-up must not read as spend, got "${text(topped)}"`,
+    )
+
+    // Spend after the top-up counts from the new anchor, not from zero.
+    await source.refresh()
+    const spent = state.component({ balanceSource: source, t: translate })
+    assert.equal(cellText(spent, 'session-value'), '$5.000', 'spend after the top-up starts at the new anchor')
+  },
+)
+
+// 11b. The same rule applies when the topped-up wallet was already positive.
+await scenario(
+  'a top-up on a positive balance does not inflate the session figure',
+  async (call) => ({
+    ok: true,
+    value: {
+      status: 'ready',
+      value: [{ currency: 'CNY', balance: call === 1 ? '10' : call === 2 ? '60' : '55' }],
+      bonusWallets: [],
+    },
+  }),
+  async ({ state, source }) => {
+    await source.refresh()
+    const topped = state.component({ balanceSource: source, t: translate })
+    assert.equal(cellText(topped, 'session-value'), '¥0.000', 'the top-up must not add spend')
+
+    await source.refresh()
+    const spent = state.component({ balanceSource: source, t: translate })
+    assert.equal(cellText(spent, 'session-value'), '¥5.000', 'only the spend after the top-up counts')
+  },
+)
+
 console.log('\nall smoke checks passed')
 process.exit(0)

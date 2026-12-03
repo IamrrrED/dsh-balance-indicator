@@ -199,7 +199,15 @@ window.__ModuleLoader__.load({
           return current
         }
         const parsed = Number(stored)
-        return Number.isFinite(parsed) ? parsed : current
+        if (!Number.isFinite(parsed)) return current
+        // A balance that grew was topped up, not spent. Raising the anchor keeps
+        // the session figure counting spend only; without it a top-up from zero
+        // rendered as a negative "spent" figure equal to the top-up.
+        if (current - parsed >= ZERO_EPSILON) {
+          window.sessionStorage.setItem(key, String(current))
+          return current
+        }
+        return parsed
       } catch {
         return current
       }
